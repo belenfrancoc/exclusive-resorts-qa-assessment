@@ -1,0 +1,26 @@
+{
+  "name": "exclusive-resorts-qa-assessment",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Risk-based inquiry form assessment with isolated browser submissions",
+  "engines": { "node": ">=22" },
+  "scripts": {
+    "test": "playwright test",
+    "test:smoke": "playwright test --grep @smoke",
+    "test:regression": "playwright test --grep @regression",
+    "test:negative": "playwright test --grep @negative",
+    "test:known-issues": "playwright test --grep @known-issue",
+    "test:headed": "playwright test --project=chromium --headed",
+    "test:demo-failure": "playwright test --project=chromium --grep @demo --retries=0",
+    "test:contracts": "node --experimental-strip-types --test checks/*.test.*",
+    "typecheck": "tsc --noEmit",
+    "report": "playwright show-report",
+    "test:api": "newman run postman/collection.json -e postman/environment.json --folder 'Core scenarios' --bail"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.55.0",
+    "@types/node": "20.19.14",
+    "typescript": "6.0.3"
+  }
+}

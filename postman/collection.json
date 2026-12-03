@@ -1,0 +1,534 @@
+{
+  "info": {
+    "_postman_id": "5d196994-dfa0-457a-a769-7a7ea4c1b9fd",
+    "name": "Exclusive Resorts - inquiry API assessment",
+    "description": "Observed baseline plus proposed negative/edge assertions. Live API negatives have not been executed. POSTs require explicit opt-in and dedicated test contacts. API-07 additionally requires an isolated endpoint. See docs/api-notes.md and docs/execution-results.md. Skipped requests are NOT passes.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "event": [
+    {
+      "listen": "prerequest",
+      "script": {
+        "type": "text/javascript",
+        "exec": [
+          "(function () {",
+          "  // Default to a non-routable local destination until every preflight check passes.",
+          "  pm.variables.set('request_url', 'http://127.0.0.1:1/disabled');",
+          "  const base = String(pm.environment.get('base_url') || '').replace(/\\/+$/, '');",
+          "  const validBase = /^https?:\\/\\/[^/?#]+$/i.test(base);",
+          "  pm.test('Environment has a valid base_url origin', function () { pm.expect(validBase).to.equal(true); });",
+          "  if (!validBase) { console.warn('Invalid base_url; request skipped'); pm.execution.skipRequest(); return; }",
+          "  const post = pm.request.method === 'POST';",
+          "  if (post) {",
+          "    const allowed = pm.environment.get('allow_live_posts') === 'true';",
+          "    pm.test('Live POSTs explicitly enabled', function () { pm.expect(allowed, 'Set allow_live_posts=true only for an intentional limited run').to.equal(true); });",
+          "    if (!allowed) { console.warn('POST SKIPPED: no API coverage was executed'); pm.execution.skipRequest(); return; }",
+          "    const email = String(pm.environment.get('qa_email') || '');",
+          "    const phone = String(pm.environment.get('qa_phone') || '');",
+          "    const ready = /^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email) && /^\\+[\\d\\s]{7,20}$/.test(phone);",
+          "    pm.test('Dedicated test contact values configured', function () { pm.expect(ready).to.equal(true); });",
+          "    if (!ready) { console.warn('Configure qa_email and qa_phone; request skipped'); pm.execution.skipRequest(); return; }",
+          "    const performance = pm.info.requestName.indexOf('API-07') === 0;",
+          "    if (performance) {",
+          "      const host = base.replace(/^https?:\\/\\//i, '').split(':')[0].toLowerCase();",
+          "      const isolated = host !== 'exclusiveresorts.com' && !host.endsWith('.exclusiveresorts.com');",
+          "      const bulk = pm.environment.get('allow_bulk_posts') === 'true' && isolated;",
+          "      pm.test('Performance uses an isolated non-production endpoint with explicit bulk opt-in', function () { pm.expect(bulk).to.equal(true); });",
+          "      if (!bulk) { console.warn('PERFORMANCE SKIPPED on the live Exclusive Resorts infrastructure'); pm.execution.skipRequest(); return; }",
+          "      pm.test('Performance run configured for exactly 10 iterations', function () { pm.expect(pm.info.iterationCount).to.equal(10); });",
+          "      if (pm.info.iterationCount !== 10) { pm.execution.skipRequest(); return; }",
+          "      if (pm.info.iteration === 0) pm.collectionVariables.set('performance_samples', '[]');",
+          "    }",
+          "    const fields = {",
+          "      Email: email, Phone: phone, FirstName: 'QA Candidate - Belen', LastName: 'Automation',",
+          "      ZIP: '10001', termsAgreement: 'true', FBID: '', GCLID: '', msclkid: '',",
+          "      C_SFDCLastCampaignID: '', C_Page_URL: base + '/inquire/', smsOptIn: '',",
+          "      preferredTime: '', preferredDays: '', preferredContactType: 'Email',",
+          "      Braze_Campaign_ID: '', Referrer_URL: ''",
+          "    };",
+          "    const name = pm.info.requestName;",
+          "    if (name.indexOf('API-02') === 0) delete fields.FirstName;",
+          "    if (name.indexOf('API-03') === 0) fields.Email = 'foo@';",
+          "    if (name.indexOf('API-04') === 0) delete fields.termsAgreement;",
+          "    if (name.indexOf('API-05') === 0) fields.FirstName = \"QA Candidate ' OR '1'='1\";",
+          "    const encode = value => encodeURIComponent(value).replace(/%20/g, '+');",
+          "    const values = Object.keys(fields).map(key => encode(key) + '=' + encode(fields[key])).join('&');",
+          "    pm.variables.set('request_body', JSON.stringify({ values: values, form: 'SHORT_FORM' }));",
+          "  }",
+          "  pm.variables.set('request_url', base + '/submit-form/');",
+          "}());"
+        ]
+      }
+    }
+  ],
+  "variable": [
+    {
+      "key": "request_url",
+      "value": "http://127.0.0.1:1/disabled"
+    },
+    {
+      "key": "request_body",
+      "value": "{}"
+    }
+  ],
+  "item": [
+    {
+      "name": "Core scenarios",
+      "item": [
+        {
+          "name": "API-01 + API-08 Valid lead and observed success contract",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "*/*"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/x-www-form-urlencoded"
+              }
+            ],
+            "url": "{{request_url}}",
+            "description": "Based on the candidate-captured POST /submit-form/: JSON envelope containing URL-encoded values; form SHORT_FORM. No authentication headers or copied cookies. Response 200 {data:{id:<integer>}}. Successful writes can create CRM leads.",
+            "auth": {
+              "type": "noauth"
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{{request_body}}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Response time is below configured limit', function () {",
+                  "  const limit = Number(pm.environment.get('max_response_ms'));",
+                  "  pm.expect(limit).to.be.above(0);",
+                  "  pm.expect(pm.response.responseTime).to.be.below(limit);",
+                  "});",
+                  "pm.test('No database error or stack trace disclosed', function () {",
+                  "  pm.expect(pm.response.text()).not.to.match(/SQLSTATE|SQL syntax|Traceback \\(most recent call last\\)|ORA-\\d{5}|SequelizeDatabaseError/i);",
+                  "});",
+                  "",
+                  "pm.test('Observed baseline status is 200', function () { pm.response.to.have.status(200); });",
+                  "pm.test('Response is a JSON object', function () {",
+                  "  pm.expect(pm.response.json()).to.be.an('object');",
+                  "});",
+                  "pm.test('API-08 response contract: data.id is a positive integer', function () {",
+                  "  pm.response.to.have.jsonSchema({",
+                  "    type: 'object', required: ['data'],",
+                  "    properties: { data: { type: 'object', required: ['id'], properties: { id: { type: 'integer', minimum: 1 } } } }",
+                  "  });",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "response": [
+            {
+              "name": "Observed shape - anonymized synthetic ID",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "*/*"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/x-www-form-urlencoded"
+                  }
+                ],
+                "url": "{{request_url}}",
+                "description": "Based on the candidate-captured POST /submit-form/: JSON envelope containing URL-encoded values; form SHORT_FORM. No authentication headers or copied cookies. Response 200 {data:{id:<integer>}}. Successful writes can create CRM leads.",
+                "auth": {
+                  "type": "noauth"
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{{request_body}}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "status": "OK",
+              "code": 200,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\"data\":{\"id\":900000001}}"
+            }
+          ]
+        },
+        {
+          "name": "API-02 Missing required FirstName",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "*/*"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/x-www-form-urlencoded"
+              }
+            ],
+            "url": "{{request_url}}",
+            "description": "Expected validation contract, not an observed result.",
+            "auth": {
+              "type": "noauth"
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{{request_body}}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Response time is below configured limit', function () {",
+                  "  const limit = Number(pm.environment.get('max_response_ms'));",
+                  "  pm.expect(limit).to.be.above(0);",
+                  "  pm.expect(pm.response.responseTime).to.be.below(limit);",
+                  "});",
+                  "pm.test('No database error or stack trace disclosed', function () {",
+                  "  pm.expect(pm.response.text()).not.to.match(/SQLSTATE|SQL syntax|Traceback \\(most recent call last\\)|ORA-\\d{5}|SequelizeDatabaseError/i);",
+                  "});",
+                  "",
+                  "pm.test('Invalid request rejected with 4xx', function () {",
+                  "  pm.expect(pm.response.code).to.be.within(400, 499);",
+                  "});",
+                  "pm.test('JSON validation response identifies the invalid field', function () {",
+                  "  const json = pm.response.json();",
+                  "  pm.expect(json).to.be.an('object');",
+                  "  pm.expect(JSON.stringify(json)).to.match(/FirstName|first.?name|name/i);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "API-03 Malformed email",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "*/*"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/x-www-form-urlencoded"
+              }
+            ],
+            "url": "{{request_url}}",
+            "description": "Email is foo@; client validation is deliberately bypassed.",
+            "auth": {
+              "type": "noauth"
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{{request_body}}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Response time is below configured limit', function () {",
+                  "  const limit = Number(pm.environment.get('max_response_ms'));",
+                  "  pm.expect(limit).to.be.above(0);",
+                  "  pm.expect(pm.response.responseTime).to.be.below(limit);",
+                  "});",
+                  "pm.test('No database error or stack trace disclosed', function () {",
+                  "  pm.expect(pm.response.text()).not.to.match(/SQLSTATE|SQL syntax|Traceback \\(most recent call last\\)|ORA-\\d{5}|SequelizeDatabaseError/i);",
+                  "});",
+                  "",
+                  "pm.test('Invalid request rejected with 4xx', function () {",
+                  "  pm.expect(pm.response.code).to.be.within(400, 499);",
+                  "});",
+                  "pm.test('JSON validation response identifies the invalid field', function () {",
+                  "  const json = pm.response.json();",
+                  "  pm.expect(json).to.be.an('object');",
+                  "  pm.expect(JSON.stringify(json)).to.match(/email/i);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "API-04 Missing consent flag",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "*/*"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/x-www-form-urlencoded"
+              }
+            ],
+            "url": "{{request_url}}",
+            "description": "termsAgreement is omitted entirely; server must enforce consent independently of the UI.",
+            "auth": {
+              "type": "noauth"
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{{request_body}}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Response time is below configured limit', function () {",
+                  "  const limit = Number(pm.environment.get('max_response_ms'));",
+                  "  pm.expect(limit).to.be.above(0);",
+                  "  pm.expect(pm.response.responseTime).to.be.below(limit);",
+                  "});",
+                  "pm.test('No database error or stack trace disclosed', function () {",
+                  "  pm.expect(pm.response.text()).not.to.match(/SQLSTATE|SQL syntax|Traceback \\(most recent call last\\)|ORA-\\d{5}|SequelizeDatabaseError/i);",
+                  "});",
+                  "",
+                  "pm.test('Invalid request rejected with 4xx', function () {",
+                  "  pm.expect(pm.response.code).to.be.within(400, 499);",
+                  "});",
+                  "pm.test('JSON validation response identifies the invalid field', function () {",
+                  "  const json = pm.response.json();",
+                  "  pm.expect(json).to.be.an('object');",
+                  "  pm.expect(JSON.stringify(json)).to.match(/termsAgreement|consent/i);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "API-05 SQL injection probe in FirstName",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "*/*"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/x-www-form-urlencoded"
+              }
+            ],
+            "url": "{{request_url}}",
+            "description": "One bounded probe; no destructive SQL statements. Acceptance is not proof of sanitization or SQL injection. No database/stack details may leak.",
+            "auth": {
+              "type": "noauth"
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{{request_body}}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Response time is below configured limit', function () {",
+                  "  const limit = Number(pm.environment.get('max_response_ms'));",
+                  "  pm.expect(limit).to.be.above(0);",
+                  "  pm.expect(pm.response.responseTime).to.be.below(limit);",
+                  "});",
+                  "pm.test('No database error or stack trace disclosed', function () {",
+                  "  pm.expect(pm.response.text()).not.to.match(/SQLSTATE|SQL syntax|Traceback \\(most recent call last\\)|ORA-\\d{5}|SequelizeDatabaseError/i);",
+                  "});",
+                  "",
+                  "pm.test('SQL probe is safely accepted as data or rejected as validation', function () {",
+                  "  const accepted = pm.response.code >= 200 && pm.response.code < 300;",
+                  "  const rejected = [400, 422].indexOf(pm.response.code) !== -1;",
+                  "  pm.expect(accepted || rejected).to.equal(true);",
+                  "  const json = pm.response.json();",
+                  "  pm.expect(json).to.be.an('object');",
+                  "  if (accepted) {",
+                  "    pm.expect(json).to.have.property('data').that.is.an('object');",
+                  "    pm.expect(json.data.id).to.be.a('number');",
+                  "    pm.expect(Number.isInteger(json.data.id) && json.data.id > 0).to.equal(true);",
+                  "  } else {",
+                  "    pm.expect(JSON.stringify(json)).to.match(/name|validation|invalid/i);",
+                  "  }",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "API-06 GET on submit endpoint",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "*/*"
+              }
+            ],
+            "url": "{{request_url}}",
+            "description": "Expected 405; actual behavior not yet verified. No JSON shape is assumed for framework-generated method errors.",
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Response time is below configured limit', function () {",
+                  "  const limit = Number(pm.environment.get('max_response_ms'));",
+                  "  pm.expect(limit).to.be.above(0);",
+                  "  pm.expect(pm.response.responseTime).to.be.below(limit);",
+                  "});",
+                  "pm.test('No database error or stack trace disclosed', function () {",
+                  "  pm.expect(pm.response.text()).not.to.match(/SQLSTATE|SQL syntax|Traceback \\(most recent call last\\)|ORA-\\d{5}|SequelizeDatabaseError/i);",
+                  "});",
+                  "pm.test('GET is not allowed', function () { pm.response.to.have.status(405); });"
+                ]
+              }
+            }
+          ],
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Performance - isolated staging only",
+      "item": [
+        {
+          "name": "API-07 Response time sample - run exactly 10 iterations",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "*/*"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/x-www-form-urlencoded"
+              }
+            ],
+            "url": "{{request_url}}",
+            "description": "Run this folder only, with --iteration-count 10. Blocked on every exclusiveresorts.com hostname even if its name contains stage. Requires allow_live_posts=true and allow_bulk_posts=true, plus a separately provided isolated endpoint. Never CI against the live CRM.",
+            "auth": {
+              "type": "noauth"
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{{request_body}}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Response time is below configured limit', function () {",
+                  "  const limit = Number(pm.environment.get('max_response_ms'));",
+                  "  pm.expect(limit).to.be.above(0);",
+                  "  pm.expect(pm.response.responseTime).to.be.below(limit);",
+                  "});",
+                  "pm.test('No database error or stack trace disclosed', function () {",
+                  "  pm.expect(pm.response.text()).not.to.match(/SQLSTATE|SQL syntax|Traceback \\(most recent call last\\)|ORA-\\d{5}|SequelizeDatabaseError/i);",
+                  "});",
+                  "",
+                  "pm.test('Observed baseline status is 200', function () { pm.response.to.have.status(200); });",
+                  "pm.test('Response is a JSON object', function () {",
+                  "  pm.expect(pm.response.json()).to.be.an('object');",
+                  "});",
+                  "pm.test('API-08 response contract: data.id is a positive integer', function () {",
+                  "  pm.response.to.have.jsonSchema({",
+                  "    type: 'object', required: ['data'],",
+                  "    properties: { data: { type: 'object', required: ['id'], properties: { id: { type: 'integer', minimum: 1 } } } }",
+                  "  });",
+                  "});",
+                  "",
+                  "const samples = JSON.parse(pm.collectionVariables.get('performance_samples') || '[]');",
+                  "samples.push(pm.response.responseTime);",
+                  "pm.collectionVariables.set('performance_samples', JSON.stringify(samples));",
+                  "if (pm.info.iteration === 9) {",
+                  "  pm.test('p95 measured from exactly 10 successful samples', function () {",
+                  "    pm.expect(samples).to.have.lengthOf(10);",
+                  "    const sorted = samples.slice().sort((a, b) => a - b);",
+                  "    const p95 = sorted[Math.ceil(0.95 * sorted.length) - 1];",
+                  "    pm.expect(p95).to.be.below(Number(pm.environment.get('max_response_ms')));",
+                  "    console.log('Nearest-rank p95 (10 samples): ' + p95 + 'ms. Directional only, not a load test.');",
+                  "  });",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "response": []
+        }
+      ]
+    }
+  ]
+}
