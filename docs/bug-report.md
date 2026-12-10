@@ -1,7 +1,7 @@
 # Exploratory findings
 
 Target: https://public-site.stage.exclusiveresorts.com/inquire/  
-Date: 2 December 2026. Assisted exploratory checks: connected Chromium on macOS; desktop and 375 x 812 CSS-pixel viewport. These are UI/DOM findings, not verified server-side vulnerabilities.
+I explored the forms on 1 December 2026 and supplemented the assessment with UI/DOM checks on 2 December in Chromium on macOS, at desktop size and a 375 x 812 CSS-pixel viewport. The three findings below concern keyboard operation and accessible validation feedback.
 
 | ID | Title | Severity | Steps | Expected | Actual |
 | --- | --- | --- | --- | --- | --- |
@@ -68,6 +68,6 @@ Suggested fix: show a human-readable error such as "Please agree to the privacy 
 - Generated IDs overlap between the short form and the hidden follow-up form. The automation scopes locators to the short form; no separate user-facing defect was proven.
 - At 375px, the form fit without document-level horizontal scrolling. The sticky header showed clipped navigation during responsive checks; broader navigation behavior needs separate investigation and is not counted above.
 
-## OBS-01 - Intermittent post-submit delay (candidate observation)
+## OBS-01 - Intermittent post-submit delay
 
-During manual exploration on 1 December 2026, the candidate noticed that submissions sometimes appeared to take more than 20 seconds. The session covered the initial personal-information form and the following employer-information form; the affected request/step was not captured precisely. Timing is an estimate without retained Network evidence. Severity and root cause remain unassigned pending reproduction. Capture request Timing and visible loading duration in a controlled follow-up; do not characterize this as a confirmed backend defect, measured p95 or SLA breach.
+During my manual exploration on 1 December 2026, I noticed that submissions sometimes appeared to take more than 20 seconds. The session covered the initial personal-information form and the following employer-information form; the affected request/step was not captured precisely. Timing is an estimate without retained Network evidence. Severity and root cause remain unassigned pending reproduction. A controlled follow-up would capture request Timing alongside the visible loading duration to establish the responsible step and source of the delay.

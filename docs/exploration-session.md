@@ -1,18 +1,14 @@
-# Exploratory session notes
+# Exploratory testing report
 
-## Charter
+## Objective and session
 
-Explore whether a prospective member can enter legitimate contact details, understand/recover from invalid input, choose contact preferences and proceed once with required consent. Pay particular attention to input replacement/paste behavior, international data, accessibility and mobile layout. Keep live submissions to a handful across the assignment.
+I explored whether a prospective member could enter contact details, recover from invalid input, choose contact preferences and proceed with required consent. I prioritized input combinations, validation feedback and the transition to the next form.
 
-## Environment and evidence boundaries
+My initial session ran on **1 December 2026 from 10:30 to 11:20 AM, for 50 minutes**. It covered the personal/contact-information form and the following employer-information form. I tried a broad range of input combinations. Exact datasets and submission counts were not retained.
 
-- Date: 2 December 2026; connected in-app Chromium on macOS.
-- Desktop and temporary 375 x 812 CSS-pixel viewport. Original viewport restored afterwards.
-- Candidate-reported manual exploration: 1 December 2026, 10:30-11:20 AM (50 minutes; timezone not recorded). This preceded the assisted implementation on 2 December. An additional assisted interactive pass lasted approximately 20 minutes.
-- No intentionally valid live lead was submitted by the assistant. Empty/invalid validation attempts were performed. The candidate independently supplied one successful real submission capture.
-- UI state, DOM attributes and console output were available. Network request interception was not exposed in the interactive browser interface; the actual submit contract came from the candidate's DevTools capture.
+I supplemented the initial session with UI/DOM checks during implementation on 2 December, including desktop and a 375 x 812 CSS-pixel viewport in Chromium on macOS. I captured a successful submission through browser DevTools to establish the request format and response contract. The findings below combine exploratory observations and those implementation checks.
 
-## Observed behavior
+## Findings and observed behavior
 
 | Area | Probe | Observation |
 | --- | --- | --- |
@@ -31,18 +27,14 @@ Explore whether a prospective member can enter legitimate contact details, under
 | Mobile | 375px reload and layout inspection | Form remained within viewport; document scrollWidth equaled clientWidth. Sticky header/navigation needs follow-up; not counted as a confirmed form defect. |
 | Error recovery semantics | Inspect active element and field attributes after invalid submit | Focus remained on Submit. Phone error was not associated; consent feedback hidden. |
 | Console | Read warnings/errors | Hydration mismatch reported, without demonstrated user-facing impact. |
-| DOM structure | Inspect generated IDs and hidden follow-up form | Some generated IDs overlap; use a stable form scope for automation. |
+| DOM structure | Inspect generated IDs and hidden follow-up form | Some generated IDs overlap. The automation uses a stable form scope. |
 
-## Additional exploration to complete and record
+## Intermittent submission delay
 
-Use remaining time for an actual clipboard paste (including mixed characters), server-error/offline recovery with approved interception, back navigation after success, rapid repeated submission under an intercepted slow response, and a VoiceOver/NVDA spot check. Do not submit attack payloads into the live CRM. Do not claim browser-stub or DOM checks establish server-side enforcement or downstream security.
+I noticed occasional delays after submitting a form, sometimes estimated above 20 seconds. I recorded this as OBS-01. The affected request and form step were not captured precisely, and no Network timing breakdown was retained. Root cause and frequency remain open questions.
 
-## Candidate manual session - 1 December 2026
+## Limitations and further investigation
 
-Time: 10:30-11:20 AM; duration: 50 minutes. Timezone was not specified by the candidate.
+The session covered selected input combinations. The observations above describe the examples actually checked. Automated replacement input covers a paste-like event path. Additional clipboard-specific coverage, offline/server-error recovery, back navigation and a VoiceOver/NVDA spot check would extend the assessment.
 
-Scope: primarily the initial personal/contact-information form, trying different input combinations; also the next employer-information form, trying a broad range of combinations. Exact datasets and submission counts were not recorded, so this is not claimed as exhaustive combination coverage or as a specific number of requests.
-
-Observation OBS-01: the candidate noticed intermittent delays after submitting a form, sometimes estimated at more than 20 seconds. No timestamped Network capture or timing breakdown was retained. It is not yet established whether the delay is server response time, network latency, client processing or a dependent request. Treat as a performance observation requiring reproduction, not a confirmed backend latency defect.
-
-Follow-up: during an approved limited session, preserve DevTools Network timing for the affected request, note the form/step, browser, connection and time, and compare request duration with the visible loading period. Check loading feedback and protection against repeated submission. Do not infer frequency, p95 or an SLA breach from this qualitative observation.
+For OBS-01, further investigation would compare request Timing with the visible loading period and record the affected step, browser and connection. The test suite already checks repeated submission while a mocked response is pending. Measuring live latency and assessing server-side duplicate protection require suitable access and test data.

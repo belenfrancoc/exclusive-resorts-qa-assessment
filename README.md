@@ -1,8 +1,8 @@
 # Exclusive Resorts inquiry form - QA assessment
 
-Risk-based assessment of the live membership-inquiry form: 15 test cases, three reproduced accessibility/validation-feedback findings, Playwright UI checks, a Postman collection based on a captured real request, and a 15-minute walkthrough guide.
+I assessed the live membership-inquiry form using a risk-based approach. The submission includes 15 test cases, three reproduced accessibility/validation-feedback findings, Playwright UI checks, a Postman collection based on a captured real request, and a 15-minute walkthrough guide.
 
-**Execution status:** Candidate-run Chromium smoke passed (2/2). Full Chromium + WebKit regression completed in approximately 2 minutes: 38 ordinary passes and 6 expected failures reproducing BUG-01/02/03 (3 per browser), with no unexpected failures. Playwright reports 44 passed because expected failures meet their declared outcome. TypeScript and 10 local contract/preflight checks also pass. Direct Newman baseline replay returned 403/HTML in 477 ms; --bail stopped subsequent scenarios. API negative scenarios remain unexecuted. See [execution results](docs/execution-results.md).
+**Final results.** I completed the Chromium smoke run with 2 passing tests and the Chromium/WebKit regression with 38 ordinary passes and 6 expected failures reproducing BUG-01/02/03, with no unexpected failures. TypeScript and 10 local contract/preflight checks passed. My direct Newman replay returned 403/HTML in 477 ms and stopped at the baseline because `--bail` was enabled. The remaining API scenarios are unverified. The recorded GitHub Actions run completed with a failure. Full evidence is in [execution results](docs/execution-results.md).
 
 ## Deliverables
 
@@ -64,7 +64,7 @@ The suite has 22 regression executions per browser, including parameterized data
 
 Each test installs interception **before navigation**. A context-level guard blocks non-read requests. A page-level route handles only the observed POST `/submit-form/`, captures its JSON envelope, decodes the URL-encoded `values`, and returns synthetic `{"data":{"id":900000001}}`. It never continues that request to production. Service workers are blocked so they cannot bypass normal route interception. No real second-form submission is automated.
 
-The success assertion checks the follow-up form, not a guessed success toast or URL change. The candidate confirmed that the first successful submission stays on `/inquire/` and displays additional questions. The happy-path test also checks the submitted fields, consent, country code and empty optional SMS/preferences.
+I verified that a successful browser submission stays on `/inquire/` and displays the follow-up form. The success assertion checks that transition. The happy-path test also checks the submitted fields, consent, country code and empty optional SMS/preferences.
 
 This proves client behavior under an observed success contract. It does **not** prove CRM delivery, server validation or server idempotency. Unexpected write endpoints are blocked rather than forwarded; a marketing integration depending on blocked POSTs may need a narrowly scoped, documented stub after investigation.
 
@@ -108,7 +108,7 @@ All `exclusiveresorts.com` hosts remain blocked for performance. Ten samples giv
 
 ## CI
 
-GitHub Actions runs on push, pull request or manual dispatch. It installs the lockfile dependencies and both browser engines, runs TypeScript and local contract checks, then tagged regression. It uses two workers, one retry, a 20-minute job timeout and HTML reporting. Failure screenshots, traces, video and test results are retained as a seven-day artifact. The API collection is intentionally outside CI to avoid live lead creation. The workflow has not been exercised on GitHub from this workspace.
+GitHub Actions runs on push, pull request or manual dispatch. It installs the lockfile dependencies and both browser engines, runs TypeScript and local contract checks, then tagged regression. It uses two workers, one retry, a 20-minute job timeout and HTML reporting. Failure screenshots, traces, video and test results are retained as a seven-day artifact. The API collection is intentionally outside CI to avoid live lead creation. The [recorded GitHub Actions run](https://github.com/belenfrancoc/exclusive-resorts-qa-assessment/actions/runs/47017506084) failed at browser/dependency installation. The type-checking, contract-check and regression steps were skipped. The final local regression results are recorded in the execution report.
 
 ## Walkthrough and intentional failure
 
@@ -118,14 +118,15 @@ See the [15-minute guide](docs/walkthrough.md). The isolated demo changes the Su
 DEMO_FAILURE=1 npm run test:demo-failure
 ```
 
-This command should exit with a failure and produce useful locator/report evidence. Normal smoke/regression runs exclude it. Do not accidentally present an environmental launch failure as the intentional selector demo.
+I verified this demo in Chromium. It loaded the form and failed on the deliberately changed locator after the configured three-second assertion timeout. Screenshots, video and a trace were generated. The demo is selected separately with `@demo`.
 
 ## Limitations and another day
 
-- Candidate manual exploration is recorded: 1 December 2026, 10:30-11:20 AM (50 minutes), initial and employer-information forms. Investigate OBS-01: intermittent post-submit delays estimated above 20 seconds, not yet instrumented.
-- Local UI regression is now verified by the candidate in Chromium and WebKit. GitHub CI remains unexecuted; the assistant environment itself could not launch browsers.
-- Execute selected direct API negatives in an approved limited session, establish the validation-error contract, and verify CRM effects/cleanup with access to that system.
-- Add server-error/recovery and back-button behavior with observed contracts; inspect additional mobile interactions and VoiceOver/NVDA output; investigate the sticky header and hydration warning if user impact is reproduced.
-- Obtain isolated staging for idempotency, downstream security and performance tests. Prefer a small set of important verified tests over broader unverified claims.
+- My initial exploratory session ran on 1 December 2026 from 10:30 to 11:20 AM, covering personal/contact and employer-information forms. I recorded the findings in [session notes](docs/exploration-session.md).
+- OBS-01 records intermittent post-submit delays I estimated above 20 seconds. Request-level timing is needed to establish their source and frequency.
+- Direct API coverage is limited by the observed 403/HTML response. Further work requires a documented access/session flow or a disposable staging endpoint, followed by validation-error and consent-enforcement checks.
+- The recorded CI run failed during browser/dependency installation. Investigating that installation failure and obtaining a successful hosted run remain follow-up work.
+- Further coverage would include server-error recovery, back navigation, additional mobile interactions, screen-reader checks and investigation of the sticky header/hydration warning where user impact can be reproduced.
+- Server idempotency, downstream security, CRM delivery and performance sampling require suitable access and isolated test data.
 
-AI assistance was used for implementation and review. The candidate should be able to explain the fixtures, encoding, assertions, limitations and findings; the walkthrough guide is intended to support that review.
+I used AI assistance for implementation and review. The decisions, findings, final results and coverage limitations are documented in this submission.

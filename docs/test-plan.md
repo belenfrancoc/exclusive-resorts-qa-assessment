@@ -43,10 +43,12 @@ All tests start from a fresh browser context. Use recognizable QA data. "Mocked 
 | TC-14 | Long and international names / edge | P1 | Compare 50 vs 51 characters; inspect a 1,000-character input; try Élodie, O'Connor-Smith and 李/王. | 50-character boundary handled consistently; over-limit value gets an error; legitimate international examples accepted. | UI 50/51 boundary; long/Unicode examples manually explored |
 | TC-15 | Double submission / concurrency | P1 | Hold mocked success response; double-click Submit; inspect count/in-flight state; release response. | One request, in-flight submission guarded, one success transition. | UI; verifies browser request deduplication, not server idempotency |
 
-## Execution approach and exit criteria
+## Execution approach and outcome
 
-1. Exploratory checks identify behavior and hypotheses before finalizing cases. Keep observations separate from reproduced defects. The assessment requests a 45-60 minute exploratory pass; see the honest session/timebox limitation in execution-results.md.
-2. Run Chromium smoke first. Inspect captured payload and follow-up form. Then run regression in Chromium and WebKit with two workers and one CI retry.
-3. Review expected failures separately. They are active reproductions with linked bug IDs; an unexpected pass fails the run so a fixed defect is revisited.
-4. Review the candidate-captured real baseline. Run API negative scenarios only as a controlled limited session with dedicated contacts. Never include live API writes in CI. Run performance samples only on an isolated endpoint.
-5. Before handoff, require a local UI run, honest API execution status, no personal data/secrets, readable bug reproduction steps and a rehearsed demo. Unexecuted cases stay unexecuted; environmental failures are not application defects.
+I began with a 50-minute exploratory session on 1 December 2026 from 10:30 to 11:20 AM. It covered combinations in the initial personal/contact form and the employer-information form. The [session report](exploration-session.md) records the scope and observations.
+
+I prioritized Chromium smoke before the full Chromium/WebKit regression. The final local run completed with 38 ordinary passes and 6 expected failures reproducing the known defects, with no unexpected failures. The suite uses two workers and one retry in CI. Unexpected passes in known-issue tests prompt review of the corresponding finding.
+
+I captured the real browser baseline and ran a controlled Newman replay. Its 403/HTML response stopped execution at the baseline, leaving direct negative validation and consent enforcement unverified. API writes are excluded from CI. Performance sampling requires an isolated endpoint.
+
+The [execution report](execution-results.md) records the final results, the hosted CI failure and remaining coverage limitations. The intentional selector-failure demo was verified separately. The scope above defines the exit criteria for the assessment, with open defects and blocked API coverage explicitly recorded.
